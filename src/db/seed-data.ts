@@ -1,4 +1,4 @@
-import { count } from "drizzle-orm";
+import { count, sql } from "drizzle-orm";
 import { db } from "./index";
 import { promotions, promoConflicts, type NewPromotionRow } from "./schema";
 export { DEFAULT_CART_ITEMS, CATALOG_ITEMS } from "@/engine/catalog";
@@ -210,6 +210,35 @@ export const SEED_CONFLICT_SPECS: Array<{
   },
 ];
 
+async function ensureTablesExist(): Promise<void> {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "promotions" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "code" text NOT NULL UNIQUE,
+      "title" text NOT NULL,
+      "description" text NOT NULL,
+      "discount_type" text NOT NULL,
+      "discount_value" integer NOT NULL,
+      "max_cap" integer,
+      "min_cart_value" integer DEFAULT 0 NOT NULL,
+      "required_category" text,
+      "required_payment" text,
+      "is_first_order_only" boolean DEFAULT false NOT NULL,
+      "is_active" boolean DEFAULT true NOT NULL,
+      "created_at" timestamp DEFAULT now() NOT NULL
+    )
+  `);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "promo_conflicts" (
+      "promo_a_id" integer NOT NULL REFERENCES "promotions"("id") ON DELETE CASCADE,
+      "promo_b_id" integer NOT NULL REFERENCES "promotions"("id") ON DELETE CASCADE,
+      "reason" text DEFAULT 'Mutually exclusive promotion' NOT NULL,
+      CONSTRAINT "promo_conflicts_promo_a_id_promo_b_id_pk" PRIMARY KEY("promo_a_id", "promo_b_id")
+    )
+  `);
+}
+
 /**
  * Seeds the database with the 10 realistic Indian checkout promotions and
  * mutual-exclusion conflict edges.
@@ -221,6 +250,8 @@ export async function seedDatabase(reset = false): Promise<{
   promotionsCount: number;
   conflictsCount: number;
 }> {
+  await ensureTablesExist();
+
   if (!reset) {
     const [{ total }] = await db
       .select({ total: count() })

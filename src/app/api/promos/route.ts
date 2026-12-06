@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
-import { db } from "@/db";
+import { db, formatDbError } from "@/db";
 import { promotions, promoConflicts } from "@/db/schema";
 import { seedDatabase } from "@/db/seed-data";
 import type {
@@ -35,8 +35,7 @@ export async function GET() {
     return NextResponse.json({ promos, conflicts });
   } catch (error) {
     console.error("GET /api/promos error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to load promotions";
+    const message = formatDbError(error, "Failed to load promotions");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -156,8 +155,7 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("POST /api/promos error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to create promotion";
+    const message = formatDbError(error, "Failed to create promotion");
     const status = message.toLowerCase().includes("unique") ? 409 : 500;
     return NextResponse.json({ error: message }, { status });
   }

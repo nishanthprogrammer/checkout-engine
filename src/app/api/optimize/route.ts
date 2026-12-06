@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc } from "drizzle-orm";
-import { db } from "@/db";
+import { db, formatDbError } from "@/db";
 import { promotions, promoConflicts } from "@/db/schema";
 import { seedDatabase } from "@/db/seed-data";
 import { evaluateCartPromos } from "@/engine/evaluator";
@@ -65,8 +65,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(response);
   } catch (error) {
     console.error("POST /api/optimize error:", error);
-    const message =
-      error instanceof Error ? error.message : "Optimization failed";
+    const message = formatDbError(error, "Optimization failed");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

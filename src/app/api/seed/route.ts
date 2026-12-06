@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDbError } from "@/db";
 import { seedDatabase } from "@/db/seed-data";
 
 export async function POST() {
@@ -10,8 +11,7 @@ export async function POST() {
     });
   } catch (error) {
     console.error("POST /api/seed error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to seed database";
+    const message = formatDbError(error, "Failed to seed database");
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }

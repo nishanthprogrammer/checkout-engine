@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
+import { db, formatDbError } from "@/db";
 import { promoConflicts } from "@/db/schema";
 
 interface ConflictPayload {
@@ -45,8 +45,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, edge }, { status: 201 });
   } catch (error) {
     console.error("POST /api/conflicts error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to create conflict";
+    const message = formatDbError(error, "Failed to create conflict");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -91,8 +90,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ ok: true, promoAId, promoBId });
   } catch (error) {
     console.error("DELETE /api/conflicts error:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to delete conflict";
+    const message = formatDbError(error, "Failed to delete conflict");
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
